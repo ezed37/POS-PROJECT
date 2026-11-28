@@ -9,11 +9,13 @@ import {
   updateBulkProduct,
   updateProduct,
 } from "../controllers/productsController.js";
+import { getRegularProducts } from "../controllers/getRegularProductsController.js";
 
 const router = express.Router();
 
 //+Protected routes
 router.get("/", protect, getProduct);
+router.get("/regular", protect, getRegularProducts);
 router.get("/:id", protect, getProductById);
 router.put("/", protect, updateBulkProduct);
 

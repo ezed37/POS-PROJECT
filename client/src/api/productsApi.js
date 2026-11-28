@@ -10,6 +10,16 @@ export const getAllProducts = async (params) => {
   }
 };
 
+export const getRegularProducts = async () => {
+  try {
+    const response = await axiosInstance.get("/products/regular");
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    return [];
+  }
+};
+
 export const addProduct = async (productData) => {
   const res = await axiosInstance.post("/products", productData);
   return res.data;

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -32,7 +32,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import { Html5QrcodeSupportedFormats } from "html5-qrcode";
 import Navbar from "../components/NavBar";
 import ThemeContext from "../theme/ThemeContext";
-import { getAllProducts, updateProductBulk } from "../api/productsApi";
+import { getRegularProducts, updateProductBulk } from "../api/productsApi";
 import { getAllCustomers, updateCustomer } from "../api/customersApi";
 import useCart from "../hooks/useCart";
 import { printReceipt } from "../utils/receiptPrinters";
@@ -90,7 +90,7 @@ export default function CashierPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await getAllProducts();
+        const res = await getRegularProducts();
         setProducts(res.data || []);
       } catch (err) {
         console.error(err);
@@ -433,9 +433,6 @@ export default function CashierPage() {
               setSearch("");
               searchRef.current?.focus();
             }
-          },
-          (errorMessage) => {
-            // Decode errors - can be ignored
           },
         )
         .then(() => {
