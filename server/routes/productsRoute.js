@@ -13,7 +13,7 @@ import {
 const router = express.Router();
 
 //+Protected routes
-router.get("/", getProduct);
+router.get("/", protect, getProduct);
 router.get("/:id", protect, getProductById);
 router.put("/", protect, updateBulkProduct);
 
