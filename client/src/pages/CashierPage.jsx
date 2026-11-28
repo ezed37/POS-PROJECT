@@ -80,7 +80,6 @@ export default function CashierPage() {
     subtotal,
     finalTotal,
     clearCart,
-    costSubtotal,
     customerTotalProfit,
   } = useCart([]);
 
@@ -322,7 +321,10 @@ export default function CashierPage() {
   };
 
   const handleSaleData = async () => {
-    const itemsData = cart.map((p) => ({
+    // Exclude previous balance from database sale items
+    const saleItems = cart.filter((p) => !p.isBalanceBefore);
+
+    const itemsData = saleItems.map((p) => ({
       product_id: p._id,
       product_name: p.product_name,
       qty: p.qty,
@@ -330,12 +332,23 @@ export default function CashierPage() {
       selling_price: p.selling_price,
     }));
 
+    // Calculate total using actual products only
+    const productTotal = saleItems.reduce(
+      (total, p) => total + p.selling_price * p.qty,
+      0,
+    );
+
+    const productCost = saleItems.reduce(
+      (total, p) => total + p.cost_price * p.qty,
+      0,
+    );
+
     const salesData = {
       user_name: user.username,
       reference: "INV-" + Date.now(),
-      sub_total: roundedSubtotal,
-      final_total: roundedFinalTotal,
-      final_cost: costSubtotal,
+      sub_total: Math.round(productTotal),
+      final_total: Math.round(productTotal),
+      final_cost: productCost,
       items: itemsData,
     };
 
