@@ -32,7 +32,7 @@ import { Html5Qrcode } from "html5-qrcode";
 import { Html5QrcodeSupportedFormats } from "html5-qrcode";
 import Navbar from "../components/NavBar";
 import ThemeContext from "../theme/ThemeContext";
-import { getRegularProducts, updateProductBulk } from "../api/productsApi";
+import { getAllProducts, updateProductBulk } from "../api/productsApi";
 import { getAllCustomers, updateCustomer } from "../api/customersApi";
 import useCart from "../hooks/useCart";
 import { printReceipt } from "../utils/receiptPrinters";
@@ -89,7 +89,11 @@ export default function CashierPage() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const res = await getRegularProducts();
+        const res = await getAllProducts({
+          page: 1,
+          limit: 10000, // Okkoma products ganna (backend eke `all: true` haduwoth eka danna)
+          search: "",
+        });
         setProducts(res.data || []);
       } catch (err) {
         console.error(err);
@@ -177,7 +181,7 @@ export default function CashierPage() {
     }
 
     const foundBySinName = products.find(
-      (p) => p.product_name_singl.toLowerCase() === searchValue,
+      (p) => String(p.product_name_singl || "").toLowerCase() === searchValue,
     );
 
     if (foundBySinName) {
