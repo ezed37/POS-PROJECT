@@ -1,8 +1,8 @@
 import axiosInstance from "./axiosInstance";
 
-export const getAllProducts = async () => {
+export const getAllProducts = async (params) => {
   try {
-    const response = await axiosInstance.get("/products");
+    const response = await axiosInstance.get("/products", { params });
     return response.data;
   } catch (error) {
     console.error("Error fetching products:", error);

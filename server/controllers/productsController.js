@@ -41,10 +41,20 @@ export const createProduct = async (req, res) => {
 //show all products
 export const getProduct = async (req, res) => {
   try {
-    const product = await Product.find();
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+
+    const skip = (page - 1) * limit;
+
+    const product = await Product.find().skip(skip).limit(limit);
+
+    const totalProducts = await Product.countDocuments();
+
     res.json({
       success: true,
-      count: product.length,
+      currentPage: page,
+      totalPages: Math.ceil(totalProducts / limit),
+      totalProducts,
       data: product,
     });
   } catch (error) {

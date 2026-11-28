@@ -8,7 +8,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Divider,
   Grid,
   IconButton,
   InputAdornment,
@@ -26,7 +25,7 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import {
   addProduct,
   deleteProduct,
@@ -50,6 +49,9 @@ function ProductsPage() {
     msg: "",
   });
   const [products, setProducts] = useState([]);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [loading, setLoading] = useState(false);
+
   const [search, setSearch] = useState("");
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
@@ -72,31 +74,40 @@ function ProductsPage() {
     order: "asc",
   });
 
-  // Filtering & Sorting
-  const filteredAndSortedProducts = [...products]
-    .filter(
-      (p) =>
-        p.product_name?.toLowerCase().includes(search.toLowerCase()) ||
-        p.barcode?.toLowerCase().includes(search.toLowerCase()),
-    )
-    .sort((a, b) => {
-      const field = sortConfig.field;
-      const order = sortConfig.order === "asc" ? 1 : -1;
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
 
-      if (field === "stock_qty") {
-        return order * (a.stock_qty - b.stock_qty);
-      }
-      if (field === "product_id") {
-        return order * a.product_id.localeCompare(b.product_id);
-      }
-      return 0;
-    });
+      const res = await getAllProducts({
+        page: page + 1,
+        limit: rowsPerPage,
+        search: search,
+        sortBy: sortConfig.field,
+        order: sortConfig.order,
+      });
+
+      console.log("API Response:", res);
+
+      setProducts(res.data || []);
+      setTotalProducts(res.totalProducts || 0);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, rowsPerPage, search, sortConfig]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   const requestSort = (field) => {
     setSortConfig((prev) => ({
       field,
       order: prev.field === field && prev.order === "asc" ? "desc" : "asc",
     }));
+
+    setPage(0);
   };
 
   const openAddDialog = () => {
@@ -196,7 +207,13 @@ function ProductsPage() {
       type: "success",
       msg: "Product deleted successfully!",
     });
-    setProducts((prev) => prev.filter((p) => p._id !== id));
+    if (products.length === 1 && page > 0) {
+      setPage((prev) => prev - 1);
+    } else {
+      await fetchProducts();
+    }
+
+    setTotalProducts((prev) => prev - 1);
   };
 
   useEffect(() => {
@@ -500,7 +517,10 @@ function ProductsPage() {
               autoFocus
               placeholder="Search by name or barcode..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
@@ -573,18 +593,21 @@ function ProductsPage() {
               </TableHead>
 
               <TableBody>
-                {filteredAndSortedProducts
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map((product) => (
-                    <TableRow
-                      key={product._id}
-                      hover
-                      sx={{
-                        "&:nth-of-type(odd)": {
-                          backgroundColor: theme.palette.action.hover,
-                        },
-                      }}
-                    >
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center">
+                      Loading products...
+                    </TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} align="center">
+                      No products found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((product) => (
+                    <TableRow key={product._id} hover>
                       <TableCell>{product.product_id}</TableCell>
                       <TableCell>{product.product_name}</TableCell>
                       <TableCell>{product.product_name_singl}</TableCell>
@@ -592,15 +615,19 @@ function ProductsPage() {
                       <TableCell>
                         {Number(product.stock_qty || 0).toFixed(2)}
                       </TableCell>
+
                       <TableCell>
                         {Number(product.cost_price).toFixed(2)}
                       </TableCell>
+
                       <TableCell>
                         {Number(product.actual_price).toFixed(2)}
                       </TableCell>
+
                       <TableCell>
                         {Number(product.selling_price).toFixed(2)}
                       </TableCell>
+
                       <TableCell>
                         <Box
                           sx={{
@@ -615,6 +642,7 @@ function ProductsPage() {
                           >
                             <EditIcon />
                           </IconButton>
+
                           <IconButton
                             color="error"
                             onClick={() => handleDelete(product._id)}
@@ -624,12 +652,13 @@ function ProductsPage() {
                         </Box>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ))
+                )}
               </TableBody>
             </Table>
             <TablePagination
               component="div"
-              count={filteredAndSortedProducts.length}
+              count={totalProducts}
               page={page}
               onPageChange={handleChangePage}
               rowsPerPage={rowsPerPage}
