@@ -43,12 +43,25 @@ export const getProduct = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
+    const search = req.query.search || "";
 
     const skip = (page - 1) * limit;
 
-    const product = await Product.find().skip(skip).limit(limit);
+    // Search condition
+    const searchFilter = search
+      ? {
+          $or: [
+            { product_name: { $regex: search, $options: "i" } },
+            { product_name_singl: { $regex: search, $options: "i" } },
+            { product_id: { $regex: search, $options: "i" } },
+            { barcode: { $regex: search, $options: "i" } },
+          ],
+        }
+      : {};
 
-    const totalProducts = await Product.countDocuments();
+    const product = await Product.find(searchFilter).skip(skip).limit(limit);
+
+    const totalProducts = await Product.countDocuments(searchFilter);
 
     res.json({
       success: true,

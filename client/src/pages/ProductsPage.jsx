@@ -216,10 +216,6 @@ function ProductsPage() {
     setTotalProducts((prev) => prev - 1);
   };
 
-  useEffect(() => {
-    getAllProducts().then((res) => setProducts(res.data));
-  }, []);
-
   // Handle page change
   const handleChangePage = (event, newPage) => {
     setPage(newPage);
